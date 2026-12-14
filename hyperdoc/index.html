@@ -210,13 +210,15 @@ nav a:hover{background:var(--soft);color:var(--atext)}
 </div></section>
 
 <style>
-.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
-.proj .card{border-top:4px solid var(--accent)}
-.proj h3{font-size:18px}
-.proj p{color:var(--muted);font-size:15px;margin:0 0 12px}
-.stack{display:flex;flex-wrap:wrap;gap:6px}
-.stack span{font-size:13px;background:var(--soft);color:var(--atext);padding:3px 9px;border-radius:999px}
-@media(max-width:860px){.proj{grid-template-columns:minmax(0,1fr)}}
+.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--text);border-bottom:1px solid var(--line);margin-bottom:28px}
+.proj article{padding:22px 24px 24px}
+.proj article+article{border-left:1px solid var(--line)}
+.proj article:first-child{padding-left:0}.proj article:last-child{padding-right:0}
+.proj h3{font-size:20px;margin-bottom:10px}
+.proj p{color:var(--muted);font-size:15px;margin:0 0 14px}
+.proj .tools{font-size:14px;color:var(--text);margin:0}
+.proj .tools b{font-weight:600;color:var(--muted)}
+@media(max-width:860px){.proj{grid-template-columns:minmax(0,1fr)}.proj article{padding:20px 0}.proj article+article{border-left:0;border-top:1px solid var(--line)}}
 </style>
 <section id="portfolio"><div class="wrap">
   <h2>6. Digital portfolio</h2>
@@ -320,7 +322,7 @@ document.getElementById("checkList").innerHTML = CHECKLIST.map(c =>
   `<li class="${c.done?"done":""}"><span class="box" aria-hidden="true"></span><span>${esc(c.t)}${c.done?"":' <span style="color:var(--muted);font-size:14px">(in progress)</span>'}</span></li>`).join("");
 
 document.getElementById("projList").innerHTML = PROJECTS.map(p =>
-  `<div class="card"><h3>${esc(p.h)}</h3><p>${esc(p.p)}</p><div class="stack">${p.s.map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`).join("");
+  `<article><h3>${esc(p.h)}</h3><p>${esc(p.p)}</p><p class="tools"><b>Built with</b> ${p.s.map(esc).join(", ")}</p></article>`).join("");
 }
 </script>
 </body>
