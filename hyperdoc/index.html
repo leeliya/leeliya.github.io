@@ -14,7 +14,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#111111;--ink:#ededed;--muted:#a1a1a1;--faint:#6b6b6b;--line:#262626;--paint:#1f6f68;--link:#5eead4}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-main{max-width:640px;margin:0 auto;padding:56px 22px 40px}
+main{max-width:700px;margin:0 auto;padding:56px 52px 40px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 82%,transparent) 7%,color-mix(in srgb,var(--bg) 82%,transparent) 93%,transparent)}
+@media(max-width:600px){main{padding:48px 22px 40px;background:color-mix(in srgb,var(--bg) 80%,transparent)}}
 a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 a:hover{text-decoration-color:var(--ink)}
 h2{font-size:15px;font-weight:600;margin:64px 0 14px}
@@ -25,6 +26,13 @@ p{margin:0 0 14px}
 </style>
 </head>
 <body>
+<style>
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#bg svg{position:absolute;inset:-6% 0;width:100%;height:112%;opacity:0;transition:opacity 1.1s ease;will-change:opacity,transform}
+#bg svg.on{opacity:1}
+@media (prefers-color-scheme:dark){#bg{opacity:.55}}
+</style>
+<div id="bg" aria-hidden="true"></div>
 <main>
 
 <style>
@@ -233,6 +241,59 @@ const tick = () => {
   } catch (e) {}
 };
 tick(); setInterval(tick, 30000);
+
+/* ===== Background scenes that change as you scroll ===== */
+const bg = document.getElementById("bg");
+const W = 1600, H = 1000;
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const TEAL="#7fe3d9", SKY="#a5dcff", SAND="#f6dfb8", LILAC="#d9ccff", MINT="#c9f2e3";
+const svg = inner => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter></defs>${inner}</svg>`;
+const scenes = {
+  /* intro: soft colour blobs and brush strokes */
+  intro: r => svg(`<g filter="url(#b)" opacity=".55"><circle cx="1350" cy="180" r="260" fill="${TEAL}"/><circle cx="180" cy="760" r="300" fill="${SKY}"/><circle cx="1250" cy="880" r="200" fill="${SAND}"/></g>` +
+    [0,1,2].map(i => `<path d="M${-50+i*40} ${300+i*190} C ${400} ${180+i*210}, ${900} ${420+i*150}, ${1650} ${250+i*200}" stroke="${[TEAL,SKY,SAND][i]}" stroke-width="${70-i*15}" stroke-linecap="round" fill="none" opacity=".28"/>`).join("")),
+  /* offer: a city-map dot grid with a highlighted point (Casablanca) */
+  offer: r => { let g=""; for(let x=40;x<W;x+=48) for(let y=40;y<H;y+=48){ const d=Math.hypot(x-1240,y-360); g+=`<circle cx="${x}" cy="${y}" r="${d<260?4:2.4}" fill="${d<260?TEAL:"#9ca3af"}" opacity="${d<260?.7:.22}"/>`; }
+    return svg(`<g filter="url(#b)" opacity=".5"><circle cx="1240" cy="360" r="220" fill="${MINT}"/></g>${g}<circle cx="1240" cy="360" r="18" fill="none" stroke="${TEAL}" stroke-width="4" opacity=".8"/><circle cx="1240" cy="360" r="60" fill="none" stroke="${TEAL}" stroke-width="2" opacity=".4"/>`); },
+  /* application: loose sheets of paper with text lines */
+  application: r => svg(`<g filter="url(#b)" opacity=".45"><circle cx="250" cy="300" r="240" fill="${SAND}"/><circle cx="1400" cy="750" r="260" fill="${SKY}"/></g>` +
+    [[120,520,-9],[1260,120,7],[1330,560,-4],[90,80,5]].map(([x,y,a]) => { let l=""; for(let i=0;i<9;i++) l+=`<rect x="${x+28}" y="${y+40+i*26}" width="${150-(i%3)*35}" height="7" rx="3" fill="#94a3b8" opacity=".35"/>`;
+      return `<g transform="rotate(${a} ${x+110} ${y+150})"><rect x="${x}" y="${y}" width="220" height="300" rx="6" fill="#fff" stroke="#e5e7eb" opacity=".9"/>${l}</g>`; }).join("")),
+  /* fit: matching rings, like a radar */
+  fit: r => svg(`<g filter="url(#b)" opacity=".45"><circle cx="1300" cy="500" r="300" fill="${LILAC}"/></g>` +
+    [1,2,3,4,5,6].map(i => `<circle cx="1300" cy="500" r="${i*75}" fill="none" stroke="${i%2?TEAL:"#94a3b8"}" stroke-width="2" opacity="${.5-i*.06}"/>`).join("") +
+    Array.from({length:14},(_,i)=>{const a=r()*6.28,d=80+r()*360;return `<circle cx="${1300+Math.cos(a)*d}" cy="${500+Math.sin(a)*d}" r="7" fill="${TEAL}" opacity=".6"/>`}).join("")),
+  /* work: data streams flowing across the page */
+  work: r => svg(`<g filter="url(#b)" opacity=".4"><circle cx="200" cy="200" r="260" fill="${MINT}"/><circle cx="1450" cy="820" r="240" fill="${SKY}"/></g>` +
+    Array.from({length:11},(_,i)=>{const y=80+i*85, a=40+r()*70; let d=`M -20 ${y}`; for(let x=0;x<=W+40;x+=160) d+=` Q ${x+80} ${y+(r()-.5)*a*2} ${x+160} ${y}`;
+      return `<path d="${d}" stroke="${[TEAL,SKY,"#94a3b8"][i%3]}" stroke-width="${2+r()*3}" fill="none" opacity=".45" stroke-dasharray="${r()<.5?"0":"14 10"}"/>`}).join("")),
+  /* projects: pipeline blocks linked by arrows */
+  projects: r => svg(`<g filter="url(#b)" opacity=".45"><circle cx="1350" cy="250" r="260" fill="${TEAL}" opacity=".6"/><circle cx="250" cy="800" r="240" fill="${SAND}"/></g>` +
+    [180,500,820].map((y,row)=>Array.from({length:5},(_,i)=>{const x=60+i*330+(row%2)*120;return `<rect x="${x}" y="${y}" width="190" height="78" rx="12" fill="#fff" stroke="${TEAL}" stroke-width="2" opacity=".55"/>`+(i<4?`<path d="M${x+200} ${y+39} H ${x+315}" stroke="${TEAL}" stroke-width="3" opacity=".5"/><path d="M${x+305} ${y+31} l12 8 -12 8" fill="none" stroke="${TEAL}" stroke-width="3" opacity=".5"/>`:"")}).join("")).join("")),
+  /* linkedin: a network of connections */
+  linkedin: r => { const n=Array.from({length:34},()=>[r()*W,r()*H]); let e="";
+    n.forEach((a,i)=>n.forEach((b,j)=>{ if(j>i && Math.hypot(a[0]-b[0],a[1]-b[1])<300) e+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#94a3b8" stroke-width="1.5" opacity=".35"/>`; }));
+    return svg(`<g filter="url(#b)" opacity=".45"><circle cx="1300" cy="300" r="260" fill="${SKY}"/><circle cx="300" cy="750" r="240" fill="${LILAC}"/></g>${e}` + n.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i%5?6:11}" fill="${i%5?"#94a3b8":TEAL}" opacity="${i%5?.5:.75}"/>`).join("")); },
+  /* videos: film strip frames */
+  videos: r => svg(`<g filter="url(#b)" opacity=".45"><circle cx="300" cy="250" r="260" fill="${SAND}"/><circle cx="1350" cy="800" r="260" fill="${TEAL}" opacity=".6"/></g>` +
+    [[-40,140,-6],[200,760,4]].map(([x,y,a])=>`<g transform="rotate(${a} 800 ${y})" opacity=".4"><rect x="${x}" y="${y}" width="1800" height="150" fill="#94a3b8" opacity=".35"/>`+Array.from({length:12},(_,i)=>`<rect x="${x+30+i*150}" y="${y+25}" width="120" height="100" rx="6" fill="#fff"/><rect x="${x+50+i*150}" y="${y+6}" width="16" height="10" rx="2" fill="#fff"/><rect x="${x+50+i*150}" y="${y+134}" width="16" height="10" rx="2" fill="#fff"/>`).join("")+`</g>`).join("") +
+    `<g opacity=".35"><circle cx="1250" cy="420" r="70" fill="none" stroke="${TEAL}" stroke-width="5"/><path d="M1232 385 L1282 420 L1232 455 Z" fill="${TEAL}"/></g>`)
+};
+const order = ["intro","offer","application","fit","work","projects","linkedin","videos"];
+bg.innerHTML = order.map((k,i) => scenes[k](rng(i*97+13))).join("");
+const layers = [...bg.children];
+const marks = order.map(k => k==="intro" ? null : document.getElementById(k));
+let current = -1;
+const update = () => {
+  const mid = innerHeight * 0.55;
+  let idx = 0;
+  marks.forEach((m,i) => { if (m && m.getBoundingClientRect().top < mid) idx = i; });
+  if (idx !== current) { layers.forEach((l,i) => l.classList.toggle("on", i===idx)); current = idx; }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) layers[idx].style.transform = `translateY(${-(scrollY % 900) * 0.04}px)`;
+};
+addEventListener("scroll", update, {passive:true});
+addEventListener("resize", update);
+update();
 }
 </script>
 </body>
