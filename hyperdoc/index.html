@@ -68,6 +68,10 @@ h1{font-size:clamp(40px,8vw,56px);line-height:1.05;letter-spacing:-.03em;font-we
 <style>
 .video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
 .video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.snd{position:absolute;z-index:2;left:12px;top:12px;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:0;border-radius:999px;background:rgba(7,11,24,.78);color:#fff;font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+.snd:hover{background:rgba(7,11,24,.92)}
+.snd svg{width:18px;height:18px}
+body.sound .snd{display:none}
 .soon{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);font-size:14px;gap:4px}
 .soon b{color:var(--ink);font-size:16px;font-weight:600}
 .cap{font-size:13px;color:var(--muted);margin-top:8px}
@@ -221,7 +225,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 document.querySelectorAll(".video[data-video]").forEach(v => {
   const m = VIDEOS[v.dataset.video];
   v.innerHTML = m && m.src
-    ? `<video controls playsinline muted preload="metadata" poster="${esc(m.poster)}" aria-label="${esc(v.dataset.label)}"><source src="${esc(m.src)}" type="video/mp4"></video>`
+    ? `<video controls playsinline muted preload="metadata" poster="${esc(m.poster)}" aria-label="${esc(v.dataset.label)}"><source src="${esc(m.src)}" type="video/mp4"></video><button class="snd" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>Turn on sound</button>`
     : `<div class="soon"><b>${esc(v.dataset.label)}</b><span>video coming soon</span></div>`;
 });
 
@@ -229,7 +233,18 @@ document.querySelectorAll(".video[data-video]").forEach(v => {
 {
   let wantSound = false;
   const vids = [...document.querySelectorAll(".video video")];
-  vids.forEach(v => v.addEventListener("volumechange", () => { if (!v.muted) wantSound = true; }));
+  const soundOn = () => {
+    if (wantSound) return;
+    wantSound = true; document.body.classList.add("sound");
+    vids.forEach(v => { if (!v.paused) v.muted = false; });
+  };
+  vids.forEach(v => v.addEventListener("volumechange", () => { if (!v.muted) soundOn(); }));
+  document.querySelectorAll(".snd").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); soundOn();
+    const v = b.parentElement.querySelector("video"); v.muted = false; if (v.paused) v.play().catch(() => {});
+  }));
+  /* browsers allow sound after the visitor's first click or key press anywhere on the page */
+  ["pointerdown","keydown"].forEach(t => addEventListener(t, soundOn, {once: true}));
   vids.forEach(v => v.addEventListener("play", () => vids.forEach(o => { if (o !== v && !o.paused) o.pause(); })));
   /* only one plays: the video at least 60% on screen that is closest to the middle of the screen */
   const seen = new Map();
