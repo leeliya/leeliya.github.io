@@ -221,9 +221,28 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 document.querySelectorAll(".video[data-video]").forEach(v => {
   const m = VIDEOS[v.dataset.video];
   v.innerHTML = m && m.src
-    ? `<video controls playsinline preload="metadata" poster="${esc(m.poster)}" aria-label="${esc(v.dataset.label)}"><source src="${esc(m.src)}" type="video/mp4"></video>`
+    ? `<video controls playsinline muted preload="metadata" poster="${esc(m.poster)}" aria-label="${esc(v.dataset.label)}"><source src="${esc(m.src)}" type="video/mp4"></video>`
     : `<div class="soon"><b>${esc(v.dataset.label)}</b><span>video coming soon</span></div>`;
 });
+
+/* autoplay each video while it is on screen (muted at first, as browsers require); pause it when it scrolls away */
+{
+  let wantSound = false;
+  const vids = [...document.querySelectorAll(".video video")];
+  vids.forEach(v => v.addEventListener("volumechange", () => { if (!v.muted) wantSound = true; }));
+  vids.forEach(v => v.addEventListener("play", () => vids.forEach(o => { if (o !== v && !o.paused) o.pause(); })));
+  /* only one plays: the video at least 60% on screen that is closest to the middle of the screen */
+  const seen = new Map();
+  const pick = () => {
+    let best = null, bestD = Infinity;
+    seen.forEach((r, v) => { if (r < 0.6) return; const b = v.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - innerHeight / 2); if (d < bestD) { bestD = d; best = v; } });
+    vids.forEach(v => { if (v !== best && !v.paused) v.pause(); });
+    if (best && best.paused && !best.ended) { best.muted = !wantSound; best.play().catch(() => { best.muted = true; best.play().catch(() => {}); }); }
+  };
+  const io = new IntersectionObserver(entries => { entries.forEach(e => seen.set(e.target, e.isIntersecting ? e.intersectionRatio : 0)); pick(); }, {threshold: [0, 0.6, 0.8, 1]});
+  let t; addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(pick, 150); }, {passive: true});
+  vids.forEach(v => io.observe(v));
+}
 
 document.getElementById("fitList").innerHTML = FIT.map(([a,b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("");
 
